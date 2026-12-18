@@ -71,3 +71,9 @@ String createOccurrenceKey({
 
   return '${recurringId}_$dateKey';
 }
+
+final _occurrenceKeyPattern = RegExp(r'^.+_\d{4}-\d{2}-\d{2}$');
+
+/// Transactions recorded from a schedule use [createOccurrenceKey] as their id.
+bool isRecurringOccurrence(String transactionId) =>
+    _occurrenceKeyPattern.hasMatch(transactionId);

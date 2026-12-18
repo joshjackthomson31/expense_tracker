@@ -10,6 +10,8 @@ import '../widgets/balance_card.dart';
 import '../widgets/summary_card.dart';
 import '../widgets/transaction_tile.dart';
 import '../widgets/upcoming_recurring_card.dart';
+import '../utils/recurrence_helper.dart';
+import '../models/transaction_type.dart';
 import 'add_transaction_screen.dart';
 import 'transactions_screen.dart';
 
@@ -76,7 +78,17 @@ class HomeScreen extends ConsumerWidget {
         final monthTransactions = filterTransactionsByMonth(transactions, now);
         final balance = calculateBalance(monthTransactions);
         final totalIncome = calculateTotalIncome(monthTransactions);
-        final totalExpenses = calculateTotalExpense(monthTransactions);
+        final regularExpenses = calculateTotalExpense(
+          monthTransactions.where((t) => !isRecurringOccurrence(t.id)).toList(),
+        );
+        final recurringTransactions = monthTransactions
+            .where(
+              (t) =>
+                  t.type == TransactionType.expense &&
+                  isRecurringOccurrence(t.id),
+            )
+            .toList();
+        final recurringExpenses = calculateTotalExpense(recurringTransactions);
         final monthLabel = formatDate(DateTime(now.year, now.month))
             .substring(3);
 
@@ -124,7 +136,7 @@ class HomeScreen extends ConsumerWidget {
                     );
                     final expensesCard = SummaryCard(
                       title: 'Expenses',
-                      amount: totalExpenses,
+                      amount: regularExpenses,
                       icon: Icons.arrow_upward_rounded,
                       iconColor: Colors.red,
                     );
@@ -148,6 +160,15 @@ class HomeScreen extends ConsumerWidget {
                     );
                   },
                 ),
+                if (recurringTransactions.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  SummaryCard(
+                    title: 'Recurring expenses',
+                    amount: recurringExpenses,
+                    icon: Icons.repeat_rounded,
+                    iconColor: Colors.orange,
+                  ),
+                ],
                 const SizedBox(height: 28),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,

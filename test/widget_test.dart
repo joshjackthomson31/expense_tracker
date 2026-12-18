@@ -81,6 +81,57 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets(
+    'Home shows recurring expenses in a separate card only when recorded',
+    (tester) async {
+      final now = DateTime.now();
+      final day =
+          '${now.year}-${now.month.toString().padLeft(2, '0')}-'
+          '${now.day.toString().padLeft(2, '0')}';
+      Transaction entry(String id, double amount) => Transaction(
+        id: id,
+        name: id,
+        amount: amount,
+        date: now,
+        type: TransactionType.expense,
+        expenseCategory: ExpenseCategory.food,
+        paymentMethod: PaymentMethod.cash,
+      );
+      Future<void> pump(List<Transaction> items) async {
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              transactionRepositoryProvider.overrideWithValue(
+                _FakeTransactionRepository(items),
+              ),
+              recurringTransactionRepositoryProvider.overrideWithValue(
+                _FakeRecurringRepository(),
+              ),
+            ],
+            child: const MyApp(),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      await pump([entry('1700000000000', 100)]);
+      expect(find.text('Recurring expenses'), findsNothing);
+
+      await pump([
+        entry('1700000000000', 100),
+        entry('1800000000000_$day', 40),
+      ]);
+      await tester.scrollUntilVisible(find.text('Recurring expenses'), 200);
+      final cards = tester.widgetList<SummaryCard>(find.byType(SummaryCard));
+      expect(cards.map((c) => '${c.title}:${c.amount}'), [
+        'Income:0.0',
+        'Expenses:100.0',
+        'Recurring expenses:40.0',
+      ]);
+    },
+  );
+
   testWidgets('shows the Expense Tracker home screen', (
     WidgetTester tester,
   ) async {
